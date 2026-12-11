@@ -31,9 +31,33 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
   return newloc;
 }
 
+// True if loc lies inside the grid (the Grid throws for anything else).
+bool Simulator::in_bounds(Location loc) const
+{
+  return loc.row >= 0 && loc.col >= 0 && loc.row < simgrid.get_size() && loc.col < simgrid.get_size();
+}
+
+// An acorn photosynthesizes until it can grow, then grows in the first free direction.
 void Simulator::update_acorn(Location loc)
 {
-  // TODO
+  Agent *acorn = simgrid.get_cell(loc);
+  if (!acorn->can_act())
+  {
+    acorn->energize(0);
+    return;
+  }
+  // Try each direction of the sequence once; the edge counts as occupied.
+  for (int i = 0; i < Acorn::MOVES; i++)
+  {
+    Location target = loc_from_direction(loc, acorn->action());
+    if (in_bounds(target) && get_type(target) == NONE)
+    {
+      acorn->act();
+      simgrid.set_cell(target, new Acorn());
+      return;
+    }
+    acorn->next_action();
+  }
 }
 
 void Simulator::update_squirrel(Location loc)
@@ -63,19 +87,51 @@ int Simulator::size() const
 
 AgentType Simulator::get_type(Location loc) const
 {
-  // TODO
-  return NONE;
+  Agent *agent = simgrid.get_cell(loc);
+  if (agent == nullptr)
+  {
+    return NONE;
+  }
+  return agent->get_type();
 }
 
 bool Simulator::set(Location loc, AgentType atype)
 {
-  // TODO
-  return false;
+  if (atype == NONE || get_type(loc) != NONE)
+  {
+    return false;
+  }
+  switch (atype)
+  {
+  case ACORN:
+    simgrid.set_cell(loc, new Acorn());
+    break;
+  case SQUL:
+    simgrid.set_cell(loc, new Squirrel());
+    break;
+  case FOX:
+    simgrid.set_cell(loc, new Fox());
+    break;
+  case NONE:
+    break;
+  }
+  return true;
 }
 
+// Done when only acorns (or nothing) are left.
 bool Simulator::done() const
 {
-  // TODO
+  for (int r = 0; r < simgrid.get_size(); r++)
+  {
+    for (int c = 0; c < simgrid.get_size(); c++)
+    {
+      AgentType type = get_type(Location{r, c});
+      if (type == SQUL || type == FOX)
+      {
+        return false;
+      }
+    }
+  }
   return true;
 }
 
