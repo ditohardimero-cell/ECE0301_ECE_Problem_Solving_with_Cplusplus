@@ -10,14 +10,6 @@
 #include "Squirrel.hpp"
 #include "Fox.hpp"
 
-/*
-TODO (see the problem statement for each step)
-  Milestone 1:           change "Grid simgrid;" to "Grid<Agent> simgrid;" (private section below).
-  Milestone 2, Step 2b:  Simulator.cpp: get_type, set, done, update_acorn
-  Milestone 3, Step 3b:  Simulator.cpp: update_squirrel
-  Milestone 4:           Simulator.cpp: update_fox, and update_squirrel must not move onto a FOX
-  Everything else in Simulator is provided; no changes needed.
-*/
 class Simulator
 {
 public:
@@ -57,7 +49,7 @@ public:
       bool export_trace(std::ostream &out, int steps);
 
 private:
-      Grid simgrid; // TODO (Milestone 1): Grid<Agent> simgrid;
+      Grid<Agent> simgrid;
       Location loc_from_direction(Location loc, Direction dir);
       void update_acorn(Location loc);
       void update_squirrel(Location loc);
