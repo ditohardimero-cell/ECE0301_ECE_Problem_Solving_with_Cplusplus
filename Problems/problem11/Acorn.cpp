@@ -4,53 +4,58 @@ const int Acorn::PHOTO_ENERGY = 5;
 const int Acorn::GROW_ENERGY = 20;
 const int Acorn::MOVES = 4;
 
-Acorn::Acorn()
+// The growth sequence; the enum order (LEFT, RIGHT, UP, DOWN) is not the sequence order.
+static const Direction GROWTH[4] = {LEFT, UP, RIGHT, DOWN};
+
+Acorn::Acorn() : energy(PHOTO_ENERGY), step(0)
 {
-    // TODO
 }
 
-Acorn::Acorn(int e)
+Acorn::Acorn(int e) : energy(e), step(0)
 {
-    // TODO
 }
 
 AgentType Acorn::get_type() const
 {
-    // TODO
-    return NONE;
+    return ACORN;
 }
 
 int Acorn::get_energy() const
 {
-    // TODO
-    return 0;
+    return energy;
 }
 
+// Photosynthesis always adds PHOTO_ENERGY, plus any extra energy given.
 void Acorn::energize(int e)
 {
-    // TODO
+    energy += PHOTO_ENERGY + e;
 }
 
 Direction Acorn::action() const
 {
-    // TODO
-    return RIGHT;
+    return GROWTH[step];
 }
 
+// Advance to the next direction in the sequence, wrapping around.
 Direction Acorn::next_action()
 {
-    // TODO
-    return RIGHT;
+    step = (step + 1) % MOVES;
+    return action();
 }
 
 bool Acorn::can_act() const
 {
-    // TODO
-    return false;
+    return energy >= GROW_ENERGY;
 }
 
+// Growing costs GROW_ENERGY and moves on to the next direction.
 bool Acorn::act()
 {
-    // TODO
-    return false;
+    if (!can_act())
+    {
+        return false;
+    }
+    energy -= GROW_ENERGY;
+    next_action();
+    return true;
 }
