@@ -1,3 +1,6 @@
+// Citation notes: templates, inheritance, polymorphism and virtual functions follow the lecture
+// notes and in-class code examples and REVEL. Starter code (Agent, Grid, Simulator drawing code)
+// provided by the course. Claude (Anthropic) assisted with attempts after the first.
 #include "Grid.hpp"
 
 #include <stdexcept>

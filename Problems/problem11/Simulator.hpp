@@ -51,6 +51,8 @@ public:
 private:
       Grid<Agent> simgrid;
       Location loc_from_direction(Location loc, Direction dir);
+      bool in_bounds(Location loc) const;
+      void update_walker(Location loc, AgentType prey, int moves);
       void update_acorn(Location loc);
       void update_squirrel(Location loc);
       void update_fox(Location loc);

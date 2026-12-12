@@ -1,3 +1,6 @@
+// Citation notes: templates, inheritance, polymorphism and virtual functions follow the lecture
+// notes and in-class code examples and REVEL. Starter code (Agent, Grid, Simulator drawing code)
+// provided by the course. Claude (Anthropic) assisted with attempts after the first.
 #include "Simulator.hpp"
 
 #include "visualizer/bitmap.hpp"
@@ -31,19 +34,83 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
   return newloc;
 }
 
+// True if loc lies inside the grid (the Grid throws for anything else).
+bool Simulator::in_bounds(Location loc) const
+{
+  return loc.row >= 0 && loc.col >= 0 && loc.row < simgrid.get_size() && loc.col < simgrid.get_size();
+}
+
+// An acorn photosynthesizes until it can grow, then grows in the first free direction.
 void Simulator::update_acorn(Location loc)
 {
-  // TODO
+  Agent *acorn = simgrid.get_cell(loc);
+  if (!acorn->can_act())
+  {
+    acorn->energize(0);
+    return;
+  }
+  // Try each direction of the sequence once; the edge counts as occupied.
+  for (int i = 0; i < Acorn::MOVES; i++)
+  {
+    Location target = loc_from_direction(loc, acorn->action());
+    if (in_bounds(target) && get_type(target) == NONE)
+    {
+      acorn->act();
+      simgrid.set_cell(target, new Acorn());
+      return;
+    }
+    acorn->next_action();
+  }
 }
 
+// Shared by squirrels and foxes: move into an empty cell or onto prey, otherwise try the next direction.
+// moves is the length of the agent's direction sequence.
+void Simulator::update_walker(Location loc, AgentType prey, int moves)
+{
+  Agent *walker = simgrid.get_cell(loc);
+  if (walker->get_energy() <= 0)
+  {
+    remove(loc);
+    return;
+  }
+  bool moved = false;
+  for (int i = 0; i < moves && !moved; i++)
+  {
+    Location target = loc_from_direction(loc, walker->action());
+    if (in_bounds(target))
+    {
+      AgentType found = get_type(target);
+      if (found == prey)
+      {
+        // Eat first: take the prey's energy, then remove it.
+        walker->energize(simgrid.get_cell(target)->get_energy());
+        remove(target);
+      }
+      if (found == NONE || found == prey)
+      {
+        simgrid.move(loc, target);
+        moved = true;
+      }
+    }
+    if (!moved)
+    {
+      walker->next_action();
+    }
+  }
+  // Pay the move energy and update the direction, also when the agent is stuck.
+  walker->act();
+}
+
+// A squirrel eats acorns; it is blocked by squirrels, foxes and the edge.
 void Simulator::update_squirrel(Location loc)
 {
-  // TODO
+  update_walker(loc, ACORN, Squirrel::MOVES);
 }
 
+// A fox eats squirrels; it is blocked by acorns, foxes and the edge.
 void Simulator::update_fox(Location loc)
 {
-  // TODO
+  update_walker(loc, SQUL, Fox::MOVES);
 }
 
 // Public methods.
@@ -63,19 +130,51 @@ int Simulator::size() const
 
 AgentType Simulator::get_type(Location loc) const
 {
-  // TODO
-  return NONE;
+  Agent *agent = simgrid.get_cell(loc);
+  if (agent == nullptr)
+  {
+    return NONE;
+  }
+  return agent->get_type();
 }
 
 bool Simulator::set(Location loc, AgentType atype)
 {
-  // TODO
-  return false;
+  if (atype == NONE || get_type(loc) != NONE)
+  {
+    return false;
+  }
+  switch (atype)
+  {
+  case ACORN:
+    simgrid.set_cell(loc, new Acorn());
+    break;
+  case SQUL:
+    simgrid.set_cell(loc, new Squirrel());
+    break;
+  case FOX:
+    simgrid.set_cell(loc, new Fox());
+    break;
+  case NONE:
+    break;
+  }
+  return true;
 }
 
+// Done when only acorns (or nothing) are left.
 bool Simulator::done() const
 {
-  // TODO
+  for (int r = 0; r < simgrid.get_size(); r++)
+  {
+    for (int c = 0; c < simgrid.get_size(); c++)
+    {
+      AgentType type = get_type(Location{r, c});
+      if (type == SQUL || type == FOX)
+      {
+        return false;
+      }
+    }
+  }
   return true;
 }
 
